@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Appointment & Queue Management System</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="navbar">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <div>
+          <h1>MediQueue AI</h1>
+          <p class="subtitle">Hospital Appointment & Real-time Queue Backend</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-tech">Express MVC</span>
+        <span class="badge badge-tech">Redis Queue</span>
+        <span class="badge badge-tech">Event-Driven</span>
+        <span class="badge badge-tech">AI Slot Engine</span>
+        <div class="socket-status" id="socketStatus">
+          <span class="status-dot"></span> Socket Connected
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard-grid">
+      <!-- Left Column: Doctor Selection & Live Queue -->
+      <section class="card queue-card">
+        <div class="card-header">
+          <h2>👨‍⚕️ Doctor Live Queue (Redis)</h2>
+          <select id="doctorSelect" class="input-select">
+            <option value="doc-101">Dr. Sarah Jenkins (Cardiology)</option>
+            <option value="doc-102">Dr. Michael Vance (Neurology)</option>
+            <option value="doc-103">Dr. Emily Chen (Pediatrics)</option>
+          </select>
+        </div>
+
+        <div class="queue-action-bar">
+          <button class="btn btn-primary" id="btnNextPatient">⚡ Get Next Patient (API 4)</button>
+          <button class="btn btn-secondary" id="btnRefreshQueue">🔄 Refresh Queue (API 2)</button>
+        </div>
+
+        <div class="next-patient-alert" id="nextPatientBox" style="display: none;">
+          <div class="alert-title">🔔 CALLING NEXT PATIENT</div>
+          <div class="alert-body" id="nextPatientDetails"></div>
+        </div>
+
+        <div class="queue-list-container">
+          <h3>Current Waiting Line (<span id="queueCount">0</span>)</h3>
+          <div id="queueList" class="queue-list">
+            <div class="empty-state">Loading doctor queue...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Column: Actions & Booking -->
+      <section class="card actions-card">
+        <div class="card-header">
+          <h2>📅 Book Appointment (API 1)</h2>
+        </div>
+        <form id="bookForm" class="form">
+          <div class="form-group">
+            <label>Patient</label>
+            <select id="patientId" class="input-select" required>
+              <option value="pat-201">John Doe (pat-201)</option>
+              <option value="pat-202">Jane Smith (pat-202)</option>
+              <option value="pat-203">Alice Johnson (pat-203)</option>
+              <option value="pat-204">Robert Brown (pat-204)</option>
+              <option value="pat-205">Maria Garcia (pat-205)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Time Slot</label>
+            <input type="text" id="timeSlot" class="input-text" placeholder="YYYY-MM-DD 10:30" required />
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <input type="text" id="notes" class="input-text" placeholder="Reason for visit" />
+          </div>
+          <button type="submit" class="btn btn-success btn-block">➕ Create & Queue Patient</button>
+        </form>
+
+        <hr class="divider" />
+
+        <div class="card-header">
+          <h2>🔄 Update Consultation Status (API 3)</h2>
+        </div>
+        <div class="form">
+          <div class="form-group">
+            <label>Appointment ID</label>
+            <input type="text" id="updateApptId" class="input-text" placeholder="e.g. apt-seed-2" />
+          </div>
+          <div class="form-group">
+            <label>New Status</label>
+            <select id="updateStatus" class="input-select">
+              <option value="in-progress">In-Progress</option>
+              <option value="completed">Completed (Triggers Queue Pop & Event)</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <button id="btnUpdateStatus" class="btn btn-warning btn-block">Update Status & Emit Event</button>
+        </div>
+      </section>
+
+      <!-- Right Column: Slots & AI Recommendation -->
+      <section class="card ai-card">
+        <div class="card-header">
+          <h2>🤖 AI Slot Recommendation (API 7)</h2>
+          <button class="btn btn-ai" id="btnRunAI">🧠 Analyze Patterns</button>
+        </div>
+
+        <div class="slot-cache-bar">
+          <span>Available Slots (API 6):</span>
+          <button class="btn btn-sm btn-outline" id="btnGetSlots">Check Cache</button>
+          <span id="cacheBadge" class="badge">--</span>
+        </div>
+        <div id="slotsBox" class="slots-box"></div>
+
+        <h3 class="mt-3">AI Ranking & Confidence Analysis</h3>
+        <div id="aiResults" class="ai-results-list">
+          <div class="empty-state">Click "Analyze Patterns" to run AI slot utility optimization algorithm.</div>
+        </div>
+      </section>
+
+      <!-- Bottom Span: Real-time Event Feed & Logs -->
+      <section class="card logs-card full-width">
+        <div class="card-header">
+          <h2>📡 Real-time Event Stream (Socket.io / EventEmitter)</h2>
+          <button class="btn btn-sm btn-outline" id="btnClearLogs">Clear Log</button>
+        </div>
+        <div id="eventLog" class="event-log">
+          <div class="log-entry log-info">[System] Connected to Real-time Queue Event Stream. Listening for consultation completions and queue shifts...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
